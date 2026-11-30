@@ -1,0 +1,14 @@
+{
+  "domain": "device_timer",
+  "name": "Device Timer",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/YOUR_GITHUB_USER/ha-device-timer",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/YOUR_GITHUB_USER/ha-device-timer/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

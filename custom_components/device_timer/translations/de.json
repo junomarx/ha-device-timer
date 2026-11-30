@@ -1,0 +1,214 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Device Timer",
+        "description": "Fügt jedem passenden Gerät im Bereich Konfiguration ein **Timer**-Feld hinzu. `4h`, `23:15`, `aus 30m`, `ein 7:00 mo-fr` oder `sonnenuntergang` eintippen und Enter drücken.",
+        "data": {
+          "domains": "Gerätetypen",
+          "exclude_integrations": "Diese Integrationen überspringen",
+          "exclude_label": "Geräte/Entitäten mit diesem Label überspringen",
+          "cancel_on_manual": "Einmal-Timer verwerfen, wenn das Gerät von Hand geschaltet wird",
+          "catch_up_minutes": "Verpasste Timer nach Neustart ausführen, wenn höchstens so spät"
+        },
+        "data_description": {
+          "domains": "Jedes Gerät mit einer Entität dieser Typen bekommt Timer-Steuerelemente.",
+          "exclude_integrations": "Z. B. Integrationen, deren Schalter keine echten Geräte sind.",
+          "exclude_label": "Gerät oder Entität mit diesem Label versehen, um keinen Timer anzulegen.",
+          "cancel_on_manual": "Beispiel: Ein 'aus in 2h'-Timer entfällt, wenn du das Licht vorher selbst ausschaltest.",
+          "catch_up_minutes": "0 = verspätete Timer nie ausführen."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Device Timer ist bereits eingerichtet. Über Konfigurieren kannst du die Optionen ändern.",
+      "already_configured": "Device Timer ist bereits eingerichtet. Über Konfigurieren kannst du die Optionen ändern."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Device Timer",
+        "description": "Fügt jedem passenden Gerät im Bereich Konfiguration ein **Timer**-Feld hinzu. `4h`, `23:15`, `aus 30m`, `ein 7:00 mo-fr` oder `sonnenuntergang` eintippen und Enter drücken.",
+        "data": {
+          "domains": "Gerätetypen",
+          "exclude_integrations": "Diese Integrationen überspringen",
+          "exclude_label": "Geräte/Entitäten mit diesem Label überspringen",
+          "cancel_on_manual": "Einmal-Timer verwerfen, wenn das Gerät von Hand geschaltet wird",
+          "catch_up_minutes": "Verpasste Timer nach Neustart ausführen, wenn höchstens so spät"
+        },
+        "data_description": {
+          "domains": "Jedes Gerät mit einer Entität dieser Typen bekommt Timer-Steuerelemente.",
+          "exclude_integrations": "Z. B. Integrationen, deren Schalter keine echten Geräte sind.",
+          "exclude_label": "Gerät oder Entität mit diesem Label versehen, um keinen Timer anzulegen.",
+          "cancel_on_manual": "Beispiel: Ein 'aus in 2h'-Timer entfällt, wenn du das Licht vorher selbst ausschaltest.",
+          "catch_up_minutes": "0 = verspätete Timer nie ausführen."
+        }
+      }
+    }
+  },
+  "selector": {
+    "domains": {
+      "options": {
+        "light": "Lichter",
+        "switch": "Schalter",
+        "fan": "Ventilatoren",
+        "media_player": "Mediaplayer",
+        "climate": "Klima / Heizung",
+        "humidifier": "Luftbefeuchter",
+        "water_heater": "Warmwasserbereiter",
+        "cover": "Rollläden/Abdeckungen (ein = öffnen)",
+        "siren": "Sirenen",
+        "input_boolean": "Schalter-Helfer (input_boolean)"
+      }
+    },
+    "action": {
+      "options": {
+        "turn_on": "Einschalten",
+        "turn_off": "Ausschalten",
+        "toggle": "Umschalten"
+      }
+    }
+  },
+  "entity": {
+    "text": {
+      "timer": {
+        "name": "Timer"
+      },
+      "timer_named": {
+        "name": "{target} Timer"
+      }
+    },
+    "select": {
+      "timer_action": {
+        "name": "Timer-Aktion",
+        "state": {
+          "turn_on": "Einschalten",
+          "turn_off": "Ausschalten",
+          "toggle": "Umschalten"
+        }
+      },
+      "timer_repeat": {
+        "name": "Timer-Wiederholung",
+        "state": {
+          "once": "Einmal",
+          "daily": "Täglich",
+          "weekdays": "Werktags (Mo–Fr)",
+          "weekends": "Wochenende (Sa–So)",
+          "custom": "Eigene Tage"
+        }
+      },
+      "timer_action_named": {
+        "name": "{target} Timer-Aktion",
+        "state": {
+          "turn_on": "Einschalten",
+          "turn_off": "Ausschalten",
+          "toggle": "Umschalten"
+        }
+      },
+      "timer_repeat_named": {
+        "name": "{target} Timer-Wiederholung",
+        "state": {
+          "once": "Einmal",
+          "daily": "Täglich",
+          "weekdays": "Werktags (Mo–Fr)",
+          "weekends": "Wochenende (Sa–So)",
+          "custom": "Eigene Tage"
+        }
+      }
+    },
+    "button": {
+      "cancel_timer": {
+        "name": "Timer abbrechen"
+      },
+      "cancel_timer_named": {
+        "name": "{target} Timer abbrechen"
+      }
+    },
+    "sensor": {
+      "timer_next_run": {
+        "name": "Timer nächste Ausführung"
+      },
+      "timer_next_run_named": {
+        "name": "{target} Timer nächste Ausführung"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_words": {
+      "message": "\"{words}\" in \"{text}\" nicht verstanden. Beispiele: 4h, 1h30m, 23:15, aus 30m, ein 7:00 mo-fr, sonnenuntergang+15m."
+    },
+    "missing_time": {
+      "message": "\"{text}\" enthält keine Zeit. Beispiele: 4h, 23:15, sonnenuntergang."
+    },
+    "invalid_clock": {
+      "message": "\"{value}\" ist keine gültige Uhrzeit."
+    },
+    "relative_repeat": {
+      "message": "\"{text}\": Ein Countdown wie 4h kann sich nicht wiederholen. Für Wiederholungen eine Uhrzeit verwenden, z. B. 07:30 täglich."
+    },
+    "relative_tomorrow": {
+      "message": "\"{text}\": Mit 'morgen' bitte eine Uhrzeit verwenden, z. B. morgen 07:00."
+    },
+    "zero_duration": {
+      "message": "\"{text}\": Die Dauer muss größer als null sein."
+    },
+    "too_long": {
+      "message": "\"{text}\": Timer dürfen höchstens ein Jahr in der Zukunft liegen."
+    },
+    "tomorrow_repeat": {
+      "message": "\"{text}\": 'morgen' lässt sich nicht mit Wochentagen kombinieren."
+    },
+    "no_next_run": {
+      "message": "\"{text}\" tritt in der nächsten Woche nicht ein (Sonne geht nicht auf/unter?)."
+    },
+    "invalid_action": {
+      "message": "Unbekannte Aktion {action}."
+    },
+    "invalid_repeat": {
+      "message": "Unbekannte Wiederholung {repeat}."
+    },
+    "custom_needs_days": {
+      "message": "Tage bitte direkt ins Timer-Feld schreiben, z. B. 07:00 mo mi fr."
+    },
+    "relative_repeat_select": {
+      "message": "Der laufende Timer ist ein Countdown und kann sich nicht wiederholen. Zuerst eine Uhrzeit eingeben, z. B. 07:30."
+    },
+    "not_loaded": {
+      "message": "Device Timer ist nicht eingerichtet."
+    },
+    "not_a_target": {
+      "message": "{entity_id} hat keinen Timer. Gerätetypen und Ausschlüsse in den Device-Timer-Optionen prüfen."
+    }
+  },
+  "services": {
+    "set": {
+      "name": "Timer stellen",
+      "description": "Timer für eine oder mehrere Entitäten stellen, gleiche Syntax wie im Timer-Feld.",
+      "fields": {
+        "entity_id": {
+          "name": "Entitäten",
+          "description": "Lichter, Schalter usw. mit Timer-Steuerelementen."
+        },
+        "time": {
+          "name": "Zeit",
+          "description": "4h, 1h30m, 23:15, sonnenuntergang+15m, 07:00 mo-fr, abbrechen …"
+        },
+        "action": {
+          "name": "Aktion",
+          "description": "Überschreibt die Timer-Aktion des Geräts."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Timer abbrechen",
+      "description": "Laufende Timer abbrechen.",
+      "fields": {
+        "entity_id": {
+          "name": "Entitäten",
+          "description": "Lichter, Schalter usw. mit Timer-Steuerelementen."
+        }
+      }
+    }
+  }
+}

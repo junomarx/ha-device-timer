@@ -1,0 +1,66 @@
+{
+  "entity": {
+    "text": {
+      "timer": {
+        "default": "mdi:timer-outline"
+      },
+      "timer_named": {
+        "default": "mdi:timer-outline"
+      }
+    },
+    "select": {
+      "timer_action": {
+        "default": "mdi:power",
+        "state": {
+          "turn_on": "mdi:power-on",
+          "turn_off": "mdi:power-off",
+          "toggle": "mdi:toggle-switch"
+        }
+      },
+      "timer_action_named": {
+        "default": "mdi:power",
+        "state": {
+          "turn_on": "mdi:power-on",
+          "turn_off": "mdi:power-off",
+          "toggle": "mdi:toggle-switch"
+        }
+      },
+      "timer_repeat": {
+        "default": "mdi:calendar-sync",
+        "state": {
+          "once": "mdi:numeric-1-circle-outline"
+        }
+      },
+      "timer_repeat_named": {
+        "default": "mdi:calendar-sync",
+        "state": {
+          "once": "mdi:numeric-1-circle-outline"
+        }
+      }
+    },
+    "button": {
+      "cancel_timer": {
+        "default": "mdi:timer-off-outline"
+      },
+      "cancel_timer_named": {
+        "default": "mdi:timer-off-outline"
+      }
+    },
+    "sensor": {
+      "timer_next_run": {
+        "default": "mdi:timer-sand"
+      },
+      "timer_next_run_named": {
+        "default": "mdi:timer-sand"
+      }
+    }
+  },
+  "services": {
+    "set": {
+      "service": "mdi:timer-plus-outline"
+    },
+    "cancel": {
+      "service": "mdi:timer-off-outline"
+    }
+  }
+}

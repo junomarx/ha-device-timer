@@ -1,0 +1,28 @@
+set:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          multiple: true
+    time:
+      required: true
+      example: "4h"
+      selector:
+        text:
+    action:
+      required: false
+      selector:
+        select:
+          translation_key: action
+          options:
+            - turn_on
+            - turn_off
+            - toggle
+cancel:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          multiple: true

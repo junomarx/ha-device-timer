@@ -1,0 +1,214 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Device Timer",
+        "description": "Adds a **Timer** field to the Configuration section of every matching device. Type `4h`, `23:15`, `off 30m`, `on 7:00 mon-fri` or `sunset` and press Enter.",
+        "data": {
+          "domains": "Device types",
+          "exclude_integrations": "Skip these integrations",
+          "exclude_label": "Skip devices/entities with this label",
+          "cancel_on_manual": "Cancel a one-time timer when the device is switched by hand",
+          "catch_up_minutes": "Run missed timers after a restart if late by at most"
+        },
+        "data_description": {
+          "domains": "Every device with an entity of these types gets timer controls.",
+          "exclude_integrations": "E.g. integrations whose switches aren't real devices.",
+          "exclude_label": "Tag a device or entity with this label to keep timers off it.",
+          "cancel_on_manual": "Example: an 'off in 2h' timer is dropped if you turn the light off yourself first.",
+          "catch_up_minutes": "0 = never run late timers."
+        }
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Device Timer is already set up. Use Configure to change its options.",
+      "already_configured": "Device Timer is already set up. Use Configure to change its options."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Device Timer",
+        "description": "Adds a **Timer** field to the Configuration section of every matching device. Type `4h`, `23:15`, `off 30m`, `on 7:00 mon-fri` or `sunset` and press Enter.",
+        "data": {
+          "domains": "Device types",
+          "exclude_integrations": "Skip these integrations",
+          "exclude_label": "Skip devices/entities with this label",
+          "cancel_on_manual": "Cancel a one-time timer when the device is switched by hand",
+          "catch_up_minutes": "Run missed timers after a restart if late by at most"
+        },
+        "data_description": {
+          "domains": "Every device with an entity of these types gets timer controls.",
+          "exclude_integrations": "E.g. integrations whose switches aren't real devices.",
+          "exclude_label": "Tag a device or entity with this label to keep timers off it.",
+          "cancel_on_manual": "Example: an 'off in 2h' timer is dropped if you turn the light off yourself first.",
+          "catch_up_minutes": "0 = never run late timers."
+        }
+      }
+    }
+  },
+  "selector": {
+    "domains": {
+      "options": {
+        "light": "Lights",
+        "switch": "Switches",
+        "fan": "Fans",
+        "media_player": "Media players",
+        "climate": "Climate / AC",
+        "humidifier": "Humidifiers",
+        "water_heater": "Water heaters",
+        "cover": "Covers (on = open)",
+        "siren": "Sirens",
+        "input_boolean": "Toggle helpers (input_boolean)"
+      }
+    },
+    "action": {
+      "options": {
+        "turn_on": "Turn on",
+        "turn_off": "Turn off",
+        "toggle": "Toggle"
+      }
+    }
+  },
+  "entity": {
+    "text": {
+      "timer": {
+        "name": "Timer"
+      },
+      "timer_named": {
+        "name": "{target} timer"
+      }
+    },
+    "select": {
+      "timer_action": {
+        "name": "Timer action",
+        "state": {
+          "turn_on": "Turn on",
+          "turn_off": "Turn off",
+          "toggle": "Toggle"
+        }
+      },
+      "timer_repeat": {
+        "name": "Timer repeat",
+        "state": {
+          "once": "Once",
+          "daily": "Daily",
+          "weekdays": "Weekdays (Mon–Fri)",
+          "weekends": "Weekends (Sat–Sun)",
+          "custom": "Custom days"
+        }
+      },
+      "timer_action_named": {
+        "name": "{target} timer action",
+        "state": {
+          "turn_on": "Turn on",
+          "turn_off": "Turn off",
+          "toggle": "Toggle"
+        }
+      },
+      "timer_repeat_named": {
+        "name": "{target} timer repeat",
+        "state": {
+          "once": "Once",
+          "daily": "Daily",
+          "weekdays": "Weekdays (Mon–Fri)",
+          "weekends": "Weekends (Sat–Sun)",
+          "custom": "Custom days"
+        }
+      }
+    },
+    "button": {
+      "cancel_timer": {
+        "name": "Cancel timer"
+      },
+      "cancel_timer_named": {
+        "name": "Cancel {target} timer"
+      }
+    },
+    "sensor": {
+      "timer_next_run": {
+        "name": "Timer next run"
+      },
+      "timer_next_run_named": {
+        "name": "{target} timer next run"
+      }
+    }
+  },
+  "exceptions": {
+    "unknown_words": {
+      "message": "Couldn't understand \"{words}\" in \"{text}\". Examples: 4h, 1h30m, 23:15, off 30m, on 7:00 mon-fri, sunset+15m."
+    },
+    "missing_time": {
+      "message": "\"{text}\" has no time in it. Examples: 4h, 23:15, sunset."
+    },
+    "invalid_clock": {
+      "message": "\"{value}\" is not a valid time of day."
+    },
+    "relative_repeat": {
+      "message": "\"{text}\": a countdown like 4h can't repeat. Use a clock time for repeating timers, e.g. 07:30 daily."
+    },
+    "relative_tomorrow": {
+      "message": "\"{text}\": use a clock time with 'tomorrow', e.g. tomorrow 07:00."
+    },
+    "zero_duration": {
+      "message": "\"{text}\": the duration must be longer than zero."
+    },
+    "too_long": {
+      "message": "\"{text}\": timers can be at most one year away."
+    },
+    "tomorrow_repeat": {
+      "message": "\"{text}\": 'tomorrow' can't be combined with repeating days."
+    },
+    "no_next_run": {
+      "message": "\"{text}\" never happens within the next week (sun never rises/sets?)."
+    },
+    "invalid_action": {
+      "message": "Unknown action {action}."
+    },
+    "invalid_repeat": {
+      "message": "Unknown repeat mode {repeat}."
+    },
+    "custom_needs_days": {
+      "message": "Type the days into the Timer field instead, e.g. 07:00 mon wed fri."
+    },
+    "relative_repeat_select": {
+      "message": "The pending timer is a countdown and can't repeat. Enter a clock time first, e.g. 07:30."
+    },
+    "not_loaded": {
+      "message": "Device Timer is not set up."
+    },
+    "not_a_target": {
+      "message": "{entity_id} has no timer. Check the device types and exclusions in Device Timer's options."
+    }
+  },
+  "services": {
+    "set": {
+      "name": "Set timer",
+      "description": "Arm a timer on one or more entities, same syntax as the Timer field.",
+      "fields": {
+        "entity_id": {
+          "name": "Entities",
+          "description": "Lights, switches etc. that have timer controls."
+        },
+        "time": {
+          "name": "Time",
+          "description": "4h, 1h30m, 23:15, sunset+15m, 07:00 mon-fri, cancel …"
+        },
+        "action": {
+          "name": "Action",
+          "description": "Overrides the device's Timer action setting."
+        }
+      }
+    },
+    "cancel": {
+      "name": "Cancel timer",
+      "description": "Cancel pending timers.",
+      "fields": {
+        "entity_id": {
+          "name": "Entities",
+          "description": "Lights, switches etc. that have timer controls."
+        }
+      }
+    }
+  }
+}
