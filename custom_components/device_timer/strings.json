@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Device Timer",
-        "description": "Adds a **Timer** field to the Configuration section of every matching device. Type `4h`, `23:15`, `off 30m`, `on 7:00 mon-fri` or `sunset` and press Enter.",
+        "description": "Adds **Timer** and **Timer schedule** fields to the Configuration section of every matching device. Timer: `4h`, `off 30m`, `on 7:00 mon-fri`. Schedule: `8-10 14-16 mo-fr`. Search for '<device> timer' to find them.",
         "data": {
           "domains": "Device types",
           "exclude_integrations": "Skip these integrations",
@@ -29,7 +29,7 @@
     "step": {
       "init": {
         "title": "Device Timer",
-        "description": "Adds a **Timer** field to the Configuration section of every matching device. Type `4h`, `23:15`, `off 30m`, `on 7:00 mon-fri` or `sunset` and press Enter.",
+        "description": "Adds **Timer** and **Timer schedule** fields to the Configuration section of every matching device. Timer: `4h`, `off 30m`, `on 7:00 mon-fri`. Schedule: `8-10 14-16 mo-fr`. Search for '<device> timer' to find them.",
         "data": {
           "domains": "Device types",
           "exclude_integrations": "Skip these integrations",
@@ -77,6 +77,12 @@
       },
       "timer_named": {
         "name": "{target} timer"
+      },
+      "timer_schedule": {
+        "name": "Timer schedule"
+      },
+      "timer_schedule_named": {
+        "name": "{target} timer schedule"
       }
     },
     "select": {
@@ -115,14 +121,46 @@
           "weekends": "Weekends (Sat–Sun)",
           "custom": "Custom days"
         }
+      },
+      "timer_schedule_helper": {
+        "name": "Timer schedule helper",
+        "state": {
+          "none": "None"
+        }
+      },
+      "timer_schedule_helper_named": {
+        "name": "{target} timer schedule helper",
+        "state": {
+          "none": "None"
+        }
+      },
+      "timer_random": {
+        "name": "Timer random",
+        "state": {
+          "off": "Off",
+          "shift_15": "Shift ±15 min daily",
+          "shift_30": "Shift ±30 min daily",
+          "shift_60": "Shift ±60 min daily",
+          "simulate": "Simulate presence"
+        }
+      },
+      "timer_random_named": {
+        "name": "{target} timer random",
+        "state": {
+          "off": "Off",
+          "shift_15": "Shift ±15 min daily",
+          "shift_30": "Shift ±30 min daily",
+          "shift_60": "Shift ±60 min daily",
+          "simulate": "Simulate presence"
+        }
       }
     },
     "button": {
       "cancel_timer": {
-        "name": "Cancel timer"
+        "name": "Timer cancel"
       },
       "cancel_timer_named": {
-        "name": "Cancel {target} timer"
+        "name": "{target} timer cancel"
       }
     },
     "sensor": {
@@ -179,6 +217,21 @@
     },
     "not_a_target": {
       "message": "{entity_id} has no timer. Check the device types and exclusions in Device Timer's options."
+    },
+    "schedule_once": {
+      "message": "\"{text}\": schedules always repeat; leave out 'once'. For a one-off use the Timer field."
+    },
+    "schedule_no_window": {
+      "message": "\"{text}\" has no time window. Examples: 8-16 daily, 8-10 14-16 mo-fr, sunset-23:00."
+    },
+    "schedule_empty_window": {
+      "message": "\"{text}\": start and end are the same."
+    },
+    "invalid_helper": {
+      "message": "{helper} is not a Schedule helper."
+    },
+    "invalid_random": {
+      "message": "Unknown random mode {mode}."
     }
   },
   "services": {
@@ -207,6 +260,20 @@
         "entity_id": {
           "name": "Entities",
           "description": "Lights, switches etc. that have timer controls."
+        }
+      }
+    },
+    "set_schedule": {
+      "name": "Set schedule",
+      "description": "Set or clear the on/off schedule of one or more entities, same syntax as the Timer schedule field.",
+      "fields": {
+        "entity_id": {
+          "name": "Entities",
+          "description": "Lights, switches etc. that have timer controls."
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "8-16 daily, 8-10 14-16 mo-fr; sa 10-12, sunset-23:00, cancel = clear"
         }
       }
     }

@@ -6,6 +6,12 @@
       },
       "timer_named": {
         "default": "mdi:timer-outline"
+      },
+      "timer_schedule": {
+        "default": "mdi:calendar-clock"
+      },
+      "timer_schedule_named": {
+        "default": "mdi:calendar-clock"
       }
     },
     "select": {
@@ -36,6 +42,26 @@
         "state": {
           "once": "mdi:numeric-1-circle-outline"
         }
+      },
+      "timer_schedule_helper": {
+        "default": "mdi:calendar-sync-outline"
+      },
+      "timer_schedule_helper_named": {
+        "default": "mdi:calendar-sync-outline"
+      },
+      "timer_random": {
+        "default": "mdi:dice-multiple-outline",
+        "state": {
+          "off": "mdi:dice-multiple-outline",
+          "simulate": "mdi:home-account"
+        }
+      },
+      "timer_random_named": {
+        "default": "mdi:dice-multiple-outline",
+        "state": {
+          "off": "mdi:dice-multiple-outline",
+          "simulate": "mdi:home-account"
+        }
       }
     },
     "button": {
@@ -61,6 +87,9 @@
     },
     "cancel": {
       "service": "mdi:timer-off-outline"
+    },
+    "set_schedule": {
+      "service": "mdi:calendar-clock"
     }
   }
 }

@@ -18,7 +18,11 @@ async def async_setup_entry(
 ) -> None:
     """Set up text entities."""
     manager = entry.runtime_data.manager
-    async_add_entities(TimerText(manager, t) for t in manager.targets.values())
+    entities: list[TextEntity] = []
+    for target in manager.targets.values():
+        entities.append(TimerText(manager, target))
+        entities.append(ScheduleText(manager, target))
+    async_add_entities(entities)
 
 
 class TimerText(DeviceTimerEntity, TextEntity):
@@ -38,3 +42,22 @@ class TimerText(DeviceTimerEntity, TextEntity):
     async def async_set_value(self, value: str) -> None:
         """Arm or cancel the timer."""
         await self.manager.async_set_text(self.target.reg_id, value)
+
+
+class ScheduleText(DeviceTimerEntity, TextEntity):
+    """Free-text schedule: 8-10 14-16 mo-fr; sa 10-12 ..."""
+
+    _key = "timer_schedule"
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_mode = TextMode.TEXT
+    _attr_native_min = 0
+    _attr_native_max = 255
+
+    @property
+    def native_value(self) -> str:
+        """The schedule as typed ('' when none)."""
+        return self.timer["schedule_spec"]
+
+    async def async_set_value(self, value: str) -> None:
+        """Set or clear the schedule."""
+        await self.manager.async_set_schedule_text(self.target.reg_id, value)

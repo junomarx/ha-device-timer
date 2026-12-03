@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Device Timer",
-        "description": "Fügt jedem passenden Gerät im Bereich Konfiguration ein **Timer**-Feld hinzu. `4h`, `23:15`, `aus 30m`, `ein 7:00 mo-fr` oder `sonnenuntergang` eintippen und Enter drücken.",
+        "description": "Fügt jedem passenden Gerät im Bereich Konfiguration die Felder **Timer** und **Timer Zeitplan** hinzu. Timer: `4h`, `aus 30m`, `ein 7:00 mo-fr`. Zeitplan: `8-10 14-16 mo-fr`. Mit '<Gerät> timer' suchen.",
         "data": {
           "domains": "Gerätetypen",
           "exclude_integrations": "Diese Integrationen überspringen",
@@ -29,7 +29,7 @@
     "step": {
       "init": {
         "title": "Device Timer",
-        "description": "Fügt jedem passenden Gerät im Bereich Konfiguration ein **Timer**-Feld hinzu. `4h`, `23:15`, `aus 30m`, `ein 7:00 mo-fr` oder `sonnenuntergang` eintippen und Enter drücken.",
+        "description": "Fügt jedem passenden Gerät im Bereich Konfiguration die Felder **Timer** und **Timer Zeitplan** hinzu. Timer: `4h`, `aus 30m`, `ein 7:00 mo-fr`. Zeitplan: `8-10 14-16 mo-fr`. Mit '<Gerät> timer' suchen.",
         "data": {
           "domains": "Gerätetypen",
           "exclude_integrations": "Diese Integrationen überspringen",
@@ -77,6 +77,12 @@
       },
       "timer_named": {
         "name": "{target} Timer"
+      },
+      "timer_schedule": {
+        "name": "Timer Zeitplan"
+      },
+      "timer_schedule_named": {
+        "name": "{target} Timer Zeitplan"
       }
     },
     "select": {
@@ -114,6 +120,38 @@
           "weekdays": "Werktags (Mo–Fr)",
           "weekends": "Wochenende (Sa–So)",
           "custom": "Eigene Tage"
+        }
+      },
+      "timer_schedule_helper": {
+        "name": "Timer Zeitplan-Helfer",
+        "state": {
+          "none": "Keiner"
+        }
+      },
+      "timer_schedule_helper_named": {
+        "name": "{target} Timer Zeitplan-Helfer",
+        "state": {
+          "none": "Keiner"
+        }
+      },
+      "timer_random": {
+        "name": "Timer Zufall",
+        "state": {
+          "off": "Aus",
+          "shift_15": "Täglich ±15 min verschieben",
+          "shift_30": "Täglich ±30 min verschieben",
+          "shift_60": "Täglich ±60 min verschieben",
+          "simulate": "Anwesenheit simulieren"
+        }
+      },
+      "timer_random_named": {
+        "name": "{target} Timer Zufall",
+        "state": {
+          "off": "Aus",
+          "shift_15": "Täglich ±15 min verschieben",
+          "shift_30": "Täglich ±30 min verschieben",
+          "shift_60": "Täglich ±60 min verschieben",
+          "simulate": "Anwesenheit simulieren"
         }
       }
     },
@@ -179,6 +217,21 @@
     },
     "not_a_target": {
       "message": "{entity_id} hat keinen Timer. Gerätetypen und Ausschlüsse in den Device-Timer-Optionen prüfen."
+    },
+    "schedule_once": {
+      "message": "\"{text}\": Zeitpläne wiederholen sich immer; 'einmal' weglassen. Für Einmaliges das Timer-Feld verwenden."
+    },
+    "schedule_no_window": {
+      "message": "\"{text}\" enthält kein Zeitfenster. Beispiele: 8-16 täglich, 8-10 14-16 mo-fr, sonnenuntergang-23:00."
+    },
+    "schedule_empty_window": {
+      "message": "\"{text}\": Beginn und Ende sind gleich."
+    },
+    "invalid_helper": {
+      "message": "{helper} ist kein Zeitplan-Helfer."
+    },
+    "invalid_random": {
+      "message": "Unbekannter Zufallsmodus {mode}."
     }
   },
   "services": {
@@ -207,6 +260,20 @@
         "entity_id": {
           "name": "Entitäten",
           "description": "Lichter, Schalter usw. mit Timer-Steuerelementen."
+        }
+      }
+    },
+    "set_schedule": {
+      "name": "Zeitplan setzen",
+      "description": "Ein/Aus-Zeitplan einer oder mehrerer Entitäten setzen oder löschen, gleiche Syntax wie im Feld Timer Zeitplan.",
+      "fields": {
+        "entity_id": {
+          "name": "Entitäten",
+          "description": "Lichter, Schalter usw. mit Timer-Steuerelementen."
+        },
+        "schedule": {
+          "name": "Zeitplan",
+          "description": "8-16 täglich, 8-10 14-16 mo-fr; sa 10-12, sonnenuntergang-23:00, abbrechen = löschen"
         }
       }
     }

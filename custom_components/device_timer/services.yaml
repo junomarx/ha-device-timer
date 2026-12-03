@@ -26,3 +26,15 @@ cancel:
       selector:
         entity:
           multiple: true
+set_schedule:
+  fields:
+    entity_id:
+      required: true
+      selector:
+        entity:
+          multiple: true
+    schedule:
+      required: true
+      example: "8-10 14-16 mo-fr"
+      selector:
+        text:

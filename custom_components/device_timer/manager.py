@@ -9,7 +9,7 @@ import logging
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import EVENT_STATE_CHANGED, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import (
     CALLBACK_TYPE,
     Context,
@@ -24,6 +24,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_point_in_utc_time,
     async_track_state_change_event,
+    async_track_time_interval,
 )
 from homeassistant.helpers.start import async_at_started
 from homeassistant.helpers.storage import Store
@@ -51,7 +52,18 @@ from .const import (
     REPEAT_ONCE,
     REPEATS,
     STORAGE_VERSION,
+    signal_helpers,
     signal_update,
+)
+from .schedule import (
+    RANDOM_MODES,
+    RANDOM_OFF,
+    WindowSpec,
+    concrete_windows,
+    edges,
+    parse_schedule_text,
+    randomize,
+    specs_from_schedule_helper,
 )
 from .parser import (
     KIND_CANCEL,
@@ -147,6 +159,12 @@ def _empty_timer() -> dict[str, Any]:
         "sun_event": None,
         "sun_offset": 0,
         "next_run": None,
+        # schedule part
+        "schedule_spec": "",
+        "schedule": None,
+        "helper": None,
+        "random": RANDOM_OFF,
+        "last_edge": None,
     }
 
 
@@ -156,6 +174,17 @@ def _validation_error(key: str, **placeholders: str) -> ServiceValidationError:
         translation_key=key,
         translation_placeholders=placeholders or None,
     )
+
+
+HELPER_REFRESH = timedelta(minutes=15)
+EDGE_GRACE = timedelta(seconds=60)
+# State changes this soon after one of our own commands are not "by hand".
+OWN_COMMAND_WINDOW = timedelta(seconds=30)
+
+
+@callback
+def _is_schedule_entity(event_data: EventStateChangedData) -> bool:
+    return event_data["entity_id"].startswith("schedule.")
 
 
 class TimerManager:
@@ -175,6 +204,12 @@ class TimerManager:
         self._unsub_fire: dict[str, CALLBACK_TYPE] = {}
         self._unsubs: list[Callable[[], None]] = []
         self._context = Context()
+        self._helper_specs: dict[str, list[WindowSpec]] = {}
+        self._unsub_edge: dict[str, CALLBACK_TYPE] = {}
+        self._next_edge: dict[str, tuple[datetime, bool]] = {}
+        self._by_entity_id = {t.entity_id: t for t in targets.values()}
+        self._own_commands: dict[str, datetime] = {}
+        self._stopped = False
 
     # ---- options --------------------------------------------------------
 
@@ -224,6 +259,26 @@ class TimerManager:
 
             self._unsubs.append(async_at_started(self.hass, _handle_missed))
 
+        # Schedules are planned once HA has started: helpers must be loaded,
+        # and a step that is due must not be sent to a device that isn't yet.
+        @callback
+        def _start_schedules(_hass: HomeAssistant) -> None:
+            self.hass.async_create_task(self._async_start_schedules())
+
+        self._unsubs.append(async_at_started(self.hass, _start_schedules))
+        self._unsubs.append(
+            self.hass.bus.async_listen(
+                EVENT_STATE_CHANGED,
+                self._async_schedule_entity_changed,
+                event_filter=_is_schedule_entity,
+            )
+        )
+        self._unsubs.append(
+            async_track_time_interval(
+                self.hass, self._async_refresh_schedules, HELPER_REFRESH
+            )
+        )
+
         if self.targets:
             self._unsubs.append(
                 async_track_state_change_event(
@@ -236,14 +291,20 @@ class TimerManager:
     @callback
     def async_stop(self) -> None:
         """Stop everything."""
+        self._stopped = True
         for unsub in self._unsub_fire.values():
             unsub()
         self._unsub_fire.clear()
+        for unsub in self._unsub_edge.values():
+            unsub()
+        self._unsub_edge.clear()
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
 
     async def _async_handle_missed(self, reg_ids: list[str]) -> None:
+        if self._stopped:
+            return
         now = dt_util.utcnow()
         for reg_id in reg_ids:
             next_run = self._next_run(reg_id)
@@ -281,12 +342,24 @@ class TimerManager:
         """Next fire time."""
         return self._next_run(reg_id)
 
+    def schedule_next(self, reg_id: str) -> tuple[datetime, bool] | None:
+        """Next schedule edge as (time, turn_on?)."""
+        return self._next_edge.get(reg_id)
+
+    def next_event(self, reg_id: str) -> tuple[datetime, str, str] | None:
+        """Soonest upcoming action from timer or schedule: (time, action, source)."""
+        candidates: list[tuple[datetime, str, str]] = []
+        if (run := self._next_run(reg_id)) is not None:
+            candidates.append((run, self.get(reg_id)["action"], "timer"))
+        if (edge := self._next_edge.get(reg_id)) is not None:
+            candidates.append(
+                (edge[0], ACTION_ON if edge[1] else ACTION_OFF, "schedule")
+            )
+        return min(candidates, key=lambda c: c[0]) if candidates else None
+
     def target_for_entity_id(self, entity_id: str) -> Target | None:
         """Look up a target by its current entity_id."""
-        for target in self.targets.values():
-            if target.entity_id == entity_id:
-                return target
-        return None
+        return self._by_entity_id.get(entity_id)
 
     async def async_set_text(
         self, reg_id: str, text: str, action: str | None = None
@@ -338,6 +411,11 @@ class TimerManager:
             if nxt is None:
                 raise _validation_error("no_next_run", text=text.strip())
             new["next_run"] = nxt.isoformat()
+            if parsed.tomorrow:
+                # "tomorrow" stops being true at midnight: show the day instead
+                new["spec"] = (
+                    f"{new['spec']} ({dt_util.as_local(nxt).strftime('%a %d.%m.')})"
+                )[:64]
 
         self._data[reg_id] = new
         self._schedule(reg_id)
@@ -383,6 +461,240 @@ class TimerManager:
             self._clear(reg_id)
             await self._async_save()
         self._notify(reg_id)
+
+    # ---- schedule API -----------------------------------------------------
+
+    async def async_set_schedule_text(self, reg_id: str, text: str) -> None:
+        """Set (or clear) the window schedule."""
+        try:
+            specs = parse_schedule_text(text)
+        except ParseError as err:
+            raise _validation_error(err.key, **err.placeholders) from err
+        timer = self._data.setdefault(reg_id, _empty_timer())
+        timer["schedule"] = specs
+        timer["schedule_spec"] = text.strip()[:255] if specs else ""
+        timer["last_edge"] = dt_util.utcnow().isoformat()
+        self._plan(reg_id)
+        await self._async_save()
+        self._notify(reg_id)
+
+    async def async_set_helper(self, reg_id: str, helper: str | None) -> None:
+        """Follow a Schedule helper (None = stop following)."""
+        if helper is not None and (
+            not helper.startswith("schedule.") or self.hass.states.get(helper) is None
+        ):
+            raise _validation_error("invalid_helper", helper=helper)
+        timer = self._data.setdefault(reg_id, _empty_timer())
+        timer["helper"] = helper
+        timer["last_edge"] = dt_util.utcnow().isoformat()
+        if helper:
+            await self._async_fetch_helper(helper)
+        self._plan(reg_id)
+        await self._async_save()
+        self._notify(reg_id)
+
+    async def async_set_random(self, reg_id: str, mode: str) -> None:
+        """Change the random mode of the schedule."""
+        if mode not in RANDOM_MODES:
+            raise _validation_error("invalid_random", mode=mode)
+        timer = self._data.setdefault(reg_id, _empty_timer())
+        timer["random"] = mode
+        timer["last_edge"] = dt_util.utcnow().isoformat()
+        self._plan(reg_id)
+        await self._async_save()
+        self._notify(reg_id)
+
+    def schedule_helpers(self) -> list[str]:
+        """Entity ids of all Schedule helpers."""
+        return sorted(self.hass.states.async_entity_ids("schedule"))
+
+    # ---- schedule internals --------------------------------------------------
+
+    @staticmethod
+    def _has_schedule(timer: dict[str, Any] | None) -> bool:
+        return bool(timer and (timer["schedule"] or timer["helper"]))
+
+    async def _async_fetch_helper(self, helper: str) -> None:
+        if self.hass.states.get(helper) is None:
+            # Helper deleted (or not loaded yet): don't keep following a
+            # stale copy of it.
+            if self._helper_specs.pop(helper, None) is not None:
+                _LOGGER.warning("Schedule helper %s is gone; not following it", helper)
+            return
+        try:
+            resp = await self.hass.services.async_call(
+                "schedule",
+                "get_schedule",
+                {"entity_id": helper},
+                blocking=True,
+                return_response=True,
+            )
+            self._helper_specs[helper] = specs_from_schedule_helper(resp[helper])
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Could not read schedule helper %s: %s", helper, err)
+            _LOGGER.debug("Details", exc_info=True)
+
+    def _followed_helpers(self) -> set[str]:
+        return {
+            t["helper"]
+            for reg_id, t in self._data.items()
+            if t["helper"] and reg_id in self.targets
+        }
+
+    def _edges(self, reg_id: str, now: datetime) -> list[tuple[datetime, bool]]:
+        timer = self._data[reg_id]
+        specs: list[WindowSpec] = list(timer["schedule"] or [])
+        if timer["helper"]:
+            specs += self._helper_specs.get(timer["helper"], [])
+        if not specs:
+            return []
+        tz = dt_util.get_default_time_zone()
+        today = dt_util.as_local(now).date()
+        first, last = today - timedelta(days=2), today + timedelta(days=9)
+        windows = concrete_windows(
+            specs,
+            first,
+            last,
+            tz,
+            lambda event, day: get_astral_event_date(self.hass, event, day),
+        )
+        # Windows that run into the edges of the planning range (e.g. "0-24
+        # daily" merges into one long block) would produce on/off steps at the
+        # range boundaries that aren't real. Only keep steps well inside it.
+        lo = dt_util.as_utc(datetime.combine(first, time(0, 0), tzinfo=tz))
+        hi = dt_util.as_utc(datetime.combine(last, time(0, 0), tzinfo=tz))
+        return [
+            (t, on)
+            for t, on in edges(randomize(windows, timer["random"], reg_id))
+            if lo < t < hi
+        ]
+
+    @callback
+    def _plan(self, reg_id: str) -> None:
+        """Arm a timer for the next schedule edge."""
+        if unsub := self._unsub_edge.pop(reg_id, None):
+            unsub()
+        self._next_edge.pop(reg_id, None)
+        timer = self._data.get(reg_id)
+        if reg_id not in self.targets or not self._has_schedule(timer):
+            return
+        now = dt_util.utcnow()
+        assert timer is not None
+        last = dt_util.parse_datetime(timer["last_edge"]) if timer["last_edge"] else None
+        # An edge that is due right now but not yet run must not be skipped,
+        # e.g. when the followed helper flips a moment before our own timer.
+        floor = now - EDGE_GRACE
+        if last is not None and last > floor:
+            floor = last
+        try:
+            all_edges = self._edges(reg_id, now)
+        except Exception:  # noqa: BLE001 - a bad schedule must not break others
+            _LOGGER.exception("Could not plan the schedule of %s", reg_id)
+            return
+        nxt = next(((t, on) for t, on in all_edges if t > floor), None)
+        if nxt is None:
+            return
+        self._next_edge[reg_id] = nxt
+        if nxt[0] <= now:  # due already: run it now
+            self.hass.async_create_task(self._async_edge(reg_id, nxt[0], nxt[1]))
+            return
+
+        @callback
+        def _fire(_now: datetime) -> None:
+            self._unsub_edge.pop(reg_id, None)
+            self.hass.async_create_task(self._async_edge(reg_id, nxt[0], nxt[1]))
+
+        self._unsub_edge[reg_id] = async_track_point_in_utc_time(
+            self.hass, _fire, nxt[0]
+        )
+
+    async def _async_edge(self, reg_id: str, when: datetime, turn_on: bool) -> None:
+        timer = self._data.get(reg_id)
+        if self._stopped or not self._has_schedule(timer):
+            return
+        assert timer is not None
+        if timer["helper"]:
+            await self._async_fetch_helper(timer["helper"])
+        still_there = any(
+            abs((t - when).total_seconds()) < 2 and on == turn_on
+            for t, on in self._edges(reg_id, dt_util.utcnow())
+        )
+        last = dt_util.parse_datetime(timer["last_edge"]) if timer["last_edge"] else None
+        run = still_there and (last is None or when > last)
+        if run:
+            timer["last_edge"] = when.isoformat()
+        self._plan(reg_id)
+        await self._async_save()
+        self._notify(reg_id)
+        if run:
+            await self._async_run_action(reg_id, ACTION_ON if turn_on else ACTION_OFF)
+
+    async def _async_start_schedules(self) -> None:
+        if self._stopped:
+            return
+        for helper in self._followed_helpers():
+            await self._async_fetch_helper(helper)
+        now = dt_util.utcnow()
+        for reg_id in self.targets:
+            timer = self._data.get(reg_id)
+            if not self._has_schedule(timer):
+                continue
+            assert timer is not None
+            self._plan(reg_id)
+            self._notify(reg_id)
+            # catch up on an edge missed while Home Assistant was down
+            past = [(t, on) for t, on in self._edges(reg_id, now) if t <= now]
+            if not past:
+                continue
+            when, turn_on = past[-1]
+            last = (
+                dt_util.parse_datetime(timer["last_edge"]) if timer["last_edge"] else None
+            )
+            if last is not None and when <= last:
+                continue
+            timer["last_edge"] = when.isoformat()
+            if self._catch_up > timedelta(0) and now - when <= self._catch_up:
+                _LOGGER.info(
+                    "Running schedule step for %s missed while Home Assistant was down",
+                    self.targets[reg_id].entity_id,
+                )
+                await self._async_run_action(
+                    reg_id, ACTION_ON if turn_on else ACTION_OFF
+                )
+        await self._async_save()
+
+    async def _async_refresh_schedules(self, _now: datetime | None = None) -> None:
+        """Re-read helpers (edits don't always change their state) and re-plan.
+
+        Re-planning regularly also picks up time zone changes and keeps the
+        planning horizon moving for schedules with long gaps.
+        """
+        if self._stopped:
+            return
+        for helper in self._followed_helpers():
+            await self._async_fetch_helper(helper)
+        for reg_id in self.targets:
+            if self._has_schedule(self._data.get(reg_id)):
+                self._plan(reg_id)
+                self._notify(reg_id)
+
+    @callback
+    def _async_schedule_entity_changed(self, event: Event[EventStateChangedData]) -> None:
+        entity_id = event.data["entity_id"]
+        if event.data["old_state"] is None or event.data["new_state"] is None:
+            # a helper was added or removed: refresh the dropdowns
+            async_dispatcher_send(self.hass, signal_helpers(self.entry.entry_id))
+        if entity_id not in self._followed_helpers():
+            return
+
+        async def _refresh() -> None:
+            await self._async_fetch_helper(entity_id)
+            for reg_id, timer in self._data.items():
+                if timer["helper"] == entity_id:
+                    self._plan(reg_id)
+                    self._notify(reg_id)
+
+        self.hass.async_create_task(_refresh())
 
     # ---- internals ------------------------------------------------------
 
@@ -467,7 +779,7 @@ class TimerManager:
     async def _async_fire(self, reg_id: str) -> None:
         target = self.targets.get(reg_id)
         timer = self._data.get(reg_id)
-        if target is None or timer is None or not timer["next_run"]:
+        if self._stopped or target is None or timer is None or not timer["next_run"]:
             return
         action = timer["action"]
 
@@ -480,8 +792,15 @@ class TimerManager:
         await self._async_save()
         self._notify(reg_id)
 
+        await self._async_run_action(reg_id, action)
+
+    async def _async_run_action(self, reg_id: str, action: str) -> None:
+        if self._stopped:
+            return
+        target = self.targets[reg_id]
         entity_id = self._current_entity_id(reg_id) or target.entity_id
-        _LOGGER.debug("Timer fired: %s %s", action, entity_id)
+        _LOGGER.debug("Running %s on %s", action, entity_id)
+        self._own_commands[target.entity_id] = dt_util.utcnow()
         try:
             await self.hass.services.async_call(
                 "homeassistant",
@@ -510,6 +829,10 @@ class TimerManager:
             return
         target = self.target_for_entity_id(event.data["entity_id"])
         if target is None:
+            return
+        own = self._own_commands.get(target.entity_id)
+        if own is not None and dt_util.utcnow() - own <= OWN_COMMAND_WINDOW:
+            # caused by our own schedule/timer, not by hand
             return
         timer = self._data.get(target.reg_id)
         if (

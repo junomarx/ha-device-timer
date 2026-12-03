@@ -27,6 +27,7 @@ from .const import (
     DOMAIN,
     SERVICE_CANCEL,
     SERVICE_SET,
+    SERVICE_SET_SCHEDULE,
 )
 from .manager import Target, TimerManager, async_discover_targets, entity_qualifies
 
@@ -106,6 +107,22 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             }
         ),
     )
+    async def _set_schedule(call: ServiceCall) -> None:
+        manager = _manager()
+        for target in _targets(manager, call.data[ATTR_ENTITY_ID]):
+            await manager.async_set_schedule_text(target.reg_id, call.data["schedule"])
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_SCHEDULE,
+        _set_schedule,
+        schema=vol.Schema(
+            {
+                vol.Required(ATTR_ENTITY_ID): cv.entity_ids,
+                vol.Required("schedule"): vol.Any(None, cv.string),
+            }
+        ),
+    )
     hass.services.async_register(
         DOMAIN,
         SERVICE_CANCEL,
@@ -137,6 +154,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: DeviceTimerConfigEntry) 
 async def async_unload_entry(hass: HomeAssistant, entry: DeviceTimerConfigEntry) -> bool:
     """Unload."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Delete stored timers when the integration is removed."""
+    from homeassistant.helpers.storage import Store
+
+    from .const import STORAGE_VERSION
+
+    await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:

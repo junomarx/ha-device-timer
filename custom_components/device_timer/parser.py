@@ -106,6 +106,11 @@ _CLOCK_RE = re.compile(
     r"|(?:\b(?:at|um)|@)\s*(?P<h4>\d{1,2})(?![\d:.,])(?!\s*[a-zäöüß])"
 )
 _TOMORROW_RE = re.compile(r"\b(tomorrow|morgen)\b")
+_NAMED_TIME_RE = re.compile(r"\b(midnight|mitternacht|noon|mittag)\b")
+# "1h30" / "2 std 15" = hours + minutes without a minute unit
+_H_MIN_RE = re.compile(
+    r"\b(\d+)\s*(?:h|hr|hrs|hours?|std|stunden?)\s*(\d{1,2})(?![\d:.,])(?!\s*[a-zäöüß])"
+)
 
 _DAY_WORDS: dict[str, int] = {}
 for _idx, _names in enumerate(
@@ -136,6 +141,7 @@ _FILLER = {
     "in", "at", "um", "@", "every", "each", "jeden", "jede", "jeweils",
     "on", "an", "am", "and", "und", "for", "für", "nach", "ab", "uhr",
     "the", "from", "von", "bis", "to", "+", ".", "s",
+    "today", "heute", "tonight",
 }
 
 
@@ -209,6 +215,12 @@ def parse_timer_text(raw: str) -> ParsedTimer:
         delta = timedelta(hours=int(m.group(1)), minutes=int(m.group(2)))
         text = _consume(text, m.span())
 
+    # --- named times ----------------------------------------------------------
+    if kind is None and (m := _NAMED_TIME_RE.search(text)):
+        kind = KIND_CLOCK
+        clock = time(0, 0) if m.group(1) in ("midnight", "mitternacht") else time(12, 0)
+        text = _consume(text, m.span())
+
     # --- clock time ---------------------------------------------------------
     if kind is None and (m := _CLOCK_RE.search(text)):
         if m.group("h1") is not None:
@@ -252,6 +264,10 @@ def parse_timer_text(raw: str) -> ParsedTimer:
         text = _consume(text, m.span())
 
     # --- relative duration ---------------------------------------------------
+    if kind is None and (m := _H_MIN_RE.search(text)):
+        kind = KIND_RELATIVE
+        delta = timedelta(hours=int(m.group(1)), minutes=int(m.group(2)))
+        text = _consume(text, m.span())
     if kind is None:
         run = re.search(_DUR_RUN, text)
         if run:

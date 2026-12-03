@@ -71,8 +71,14 @@ STORAGE_VERSION: Final = 1
 
 SERVICE_SET: Final = "set"
 SERVICE_CANCEL: Final = "cancel"
+SERVICE_SET_SCHEDULE: Final = "set_schedule"
 ATTR_TIME: Final = "time"
 ATTR_ACTION: Final = "action"
+
+
+def signal_helpers(entry_id: str) -> str:
+    """Dispatcher signal fired when Schedule helpers are added/removed."""
+    return f"{DOMAIN}_{entry_id}_helpers"
 
 
 def signal_update(entry_id: str, target_id: str) -> str:
