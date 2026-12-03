@@ -2,7 +2,7 @@
 
 An addon for a feature I've long felt was missing from Home Assistant: easily set a timer for a device. No hardcoded automations, helpers or dashboard cards needed. Inspired by sfox38/time_off.
 
-Either open a light, switch, fan, media player or climate device, its **Configuration** section has a **Timer** field. Or simply click the three-dot icon at the top right of the app/page and search for <device name>, followed by the word "timer" to show all timer-related settings. Type something like `4h`, `off 30m`, `on 23:15` or `on 07:00 mon-fri` and press Enter. 
+Either open a light, switch, fan, media player or climate device, its **Configuration** section has a **Timer** field. Or simply click the three-dot icon at the top right of the app/page and search for `<device name>`, followed by the word "timer" to show all timer-related settings. Type something like `4h`, `off 30m`, `on 23:15` or `on 07:00 mon-fri` and press Enter. 
 
 Works with any integration: Zigbee2MQTT, Tasmota, MQTT discovery, ESPHome, Hue, Shelly, Matter and so on.
 
